@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="utf-8" />
+  <title>Painel TriSolo – TV Indoor</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
+  <style>
+    :root{
+      --bg:#0B0F13; --fg:#E6F2EA; --muted:#9FB3A8;
+      --brand:#0BA360; --accent:#D7263D;
+    }
+    *{box-sizing:border-box} html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,Segoe UI,Roboto,Inter,Arial;cursor:none}
+    .app{height:100vh;width:100vw;overflow:hidden;position:relative}
+    header{position:absolute;top:0;left:0;right:0;height:64px;display:flex;align-items:center;justify-content:space-between;padding:0 24px;background:rgba(0,0,0,.25);backdrop-filter:blur(6px);z-index:10}
+    header .brand{display:flex;gap:12px;align-items:center;font-weight:700}
+    header .brand .dot{width:10px;height:10px;border-radius:50%;background:var(--brand);display:inline-block}
+    header .meta{font-size:14px;color:var(--muted)}
+    main{height:100%;display:flex;align-items:center;justify-content:center}
+    .slides{position:relative;height:100%;width:100%}
+    section.slide{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;opacity:0;transform:translateX(10%);transition:opacity .5s ease, transform .5s ease;padding:48px}
+    section.slide.active{opacity:1;transform:translateX(0)}
+    h1{font-size:56px;letter-spacing:.5px;margin:0 0 12px}
+    h2{font-size:24px;font-weight:600;color:var(--muted);margin:0 0 32px}
+    .grid{display:grid;gap:18px}
+    .grid.market{grid-template-columns:repeat(4, minmax(240px, 1fr));}
+    .grid.weather{grid-template-columns:repeat(4, minmax(240px, 1fr));}
+    .card{border:1px solid rgba(255,255,255,.08);background:linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.02));padding:20px;border-radius:18px;min-height:140px;display:flex;flex-direction:column;justify-content:center}
+    .label{font-size:14px;color:var(--muted);text-transform:uppercase;letter-spacing:.12em;margin-bottom:6px}
+    .value{font-size:36px;font-weight:800}
+    .delta{font-size:14px;margin-top:8px}
+    .delta.up{color:#39d98a}.delta.down{color:#ff6b6b}
+    .bullets{display:grid;gap:10px;max-width:1200px}
+    .bullet{display:flex;gap:12px;align-items:flex-start}
+    .dot2{width:8px;height:8px;border-radius:50%;background:var(--accent);margin-top:9px}
+    footer.note{position:absolute;bottom:16px;left:0;right:0;text-align:center;color:var(--muted);font-size:14px}
+    @media (max-width:1400px){ h1{font-size:44px}.grid.market,.grid.weather{grid-template-columns:repeat(2, minmax(240px,1fr));} }
+  </style>
+</head>
+<body>
+  <div class="app" id="app">
+    <header>
+      <div class="brand"><span class="dot"></span>TriSolo • Amor pela Terra</div>
+      <div class="meta">
+        <span id="clock">--:--</span> • Atualizado: <span id="updatedAt">—</span>
+      </div>
+    </header>
+
+    <main>
+      <div class="slides">
+        <!-- 1) Mercado -->
+        <section class="slide active" id="slide-market">
+          <h1>Informações de Mercado</h1>
+          <h2>Cotações essenciais para o agro (auto)</h2>
+          <div class="grid market" id="marketGrid"></div>
+        </section>
+
+        <!-- 2) Institucional A -->
+        <section class="slide" id="slide-insta">
+          <h1>TriSolo</h1>
+          <h2>Nossa força vem do campo</h2>
+          <div class="bullets">
+            <div class="bullet"><span class="dot2"></span><div><strong>TSI TriSolo</strong>: vigor e germinação com padrão de qualidade.</div></div>
+            <div class="bullet"><span class="dot2"></span><div><strong>LAS TriSolo</strong>: análises que comprovam desempenho.</div></div>
+            <div class="bullet"><span class="dot2"></span><div><strong>Programa Barter</strong>: flexibilidade e segurança no planejamento.</div></div>
+            <div class="bullet"><span class="dot2"></span><div><strong>Presença regional</strong>: Catalão, Piracanjuba, Paracatu, Guarda-Mor…</div></div>
+          </div>
+        </section>
+
+        <!-- 3) Clima -->
+        <section class="slide" id="slide-weather">
+          <h1>Condições do Clima</h1>
+          <h2>Atual e próximos dias</h2>
+          <div class="grid weather" id="weatherGrid"></div>
+        </section>
+
+        <!-- 4) Institucional B -->
+        <section class="slide" id="slide-instb">
+          <h1>Qualidade que gera confiança</h1>
+          <h2>TSI TriSolo: desempenho consistente safra após safra</h2>
+          <div class="bullets">
+            <div class="bullet"><span class="dot2"></span><div>Processos padronizados e rastreáveis.</div></div>
+            <div class="bullet"><span class="dot2"></span><div>Equipe técnica especializada e suporte próximo ao produtor.</div></div>
+            <div class="bullet"><span class="dot2"></span><div>Resultados que viram histórias de sucesso.</div></div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <footer class="note">Conteúdo atualizado automaticamente • Use em tela cheia na TV</footer>
+  </div>
+
+  <script>
+    // ====== CONFIGURAÇÕES ======
+    const url = new URL(window.location.href);
+    const ROTATE_SECONDS = Number(url.searchParams.get('interval')) || 12; // rotação via ?interval=15
+    const TZ = 'America/Sao_Paulo';
+
+    // Cidades (lat, lon) – inclui as solicitadas
+    const CITIES = [
+      { name:'Catalão, GO',        lat:-18.165, lon:-47.944 },
+      { name:'Piracanjuba, GO',    lat:-17.301, lon:-49.016 },
+      { name:'Paracatu, MG',       lat:-17.222, lon:-46.875 },
+      { name:'Guarda-Mor, MG',     lat:-17.767, lon:-47.099 },
+      { name:'Ipameri, GO',        lat:-17.721, lon:-48.157 },
+      { name:'Caldas Novas, GO',   lat:-17.744, lon:-48.627 },
+      { name:'Morrinhos, GO',      lat:-17.733, lon:-49.105 },
+      { name:'Bela Vista de Goiás, GO', lat:-16.973, lon:-48.951 }
+    ];
+
+    // Endpoints gratuitos
+    const FX_URL = 'https://api.exchangerate.host/latest?base=USD&symbols=BRL'; // USD→BRL
+    // Open-Meteo (sem chave)
+    const weatherURL = (lat, lon) =>
+      `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,precipitation,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min,precipitation_sum&timezone=America%2FSao_Paulo`;
+
+    // Seu arquivo estático para Agro (edite depois): /data/agro.json
+    const AGRO_URL = './data/agro.json';
+
+    // ====== UI: Relógio e rotação ======
+    const fmt2 = (n)=> String(n).padStart(2,'0');
+    const clockEl = document.getElementById('clock');
+    const updatedEl = document.getElementById('updatedAt');
+    function tickClock(){
+      const now = new Date();
+      clockEl.textContent = `${fmt2(now.getHours())}:${fmt2(now.getMinutes())}`;
+    }
+    setInterval(tickClock, 1000); tickClock();
+
+    const slides = Array.from(document.querySelectorAll('section.slide'));
+    let idx = 0;
+    setInterval(()=>{
+      slides[idx].classList.remove('active');
+      idx = (idx + 1) % slides.length;
+      slides[idx].classList.add('active');
+    }, ROTATE_SECONDS * 1000);
+
+    function markUpdated(){
+      const d = new Date();
+      updatedEl.textContent = d.toLocaleString('pt-BR', { timeZone: TZ });
+    }
+
+    // ====== Mercado ======
+    const marketGrid = document.getElementById('marketGrid');
+    function renderCard(title, value, delta){
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.innerHTML = `
+        <div class="label">${title}</div>
+        <div class="value">${value ?? 'N/D'}</div>
+        ${delta!=null ? `<div class="delta ${delta>=0?'up':'down'}">${delta>=0?'▲':'▼'} ${Math.abs(delta).toFixed(2)}%</div>` : `<div class="delta" style="color:var(--muted)">—</div>`}
+      `;
+      marketGrid.appendChild(card);
+    }
+
+    async function loadFX(){
+      try{
+        const r = await fetch(FX_URL, { cache:'no-store' });
+        const j = await r.json();
+        const brl = j?.rates?.BRL;
+        return brl ? 1*brl : null;
+      }catch(e){ return null; }
+    }
+
+    async function loadAgro(){
+      try{
+        const r = await fetch(AGRO_URL, { cache:'no-store' });
+        const j = await r.json();
+        // esperado: { soja_saca: {preco: 160.5, delta: -0.8}, arroba_boi: {preco: 240.2, delta: 0.5}, milho_saca: {...} }
+        return j || {};
+      }catch(e){ return {}; }
+    }
+
+    async function renderMarket(){
+      marketGrid.innerHTML = '';
+      const [usdbrl, agro] = await Promise.all([loadFX(), loadAgro()]);
+      renderCard('USD/BRL (dólar)', usdbrl ? usdbrl.toFixed(2) : null, null);
+
+      const soja = agro.soja_saca || {};
+      renderCard('Soja (saca 60kg)', soja.preco != null ? `R$ ${soja.preco.toFixed(2)}` : null, soja.delta);
+
+      const arroba = agro.arroba_boi || {};
+      renderCard('Arroba do boi', arroba.preco != null ? `R$ ${arroba.preco.toFixed(2)}` : null, arroba.delta);
+
+      const milho = agro.milho_saca || {};
+      renderCard('Milho (saca 60kg)', milho.preco != null ? `R$ ${milho.preco.toFixed(2)}` : null, milho.delta);
+
+      markUpdated();
+    }
+
+    // ====== Clima ======
+    const weatherGrid = document.getElementById('weatherGrid');
+    function iconFromConditions(temp, precip){
+      if(precip>5) return '🌧️';
+      if(precip>0) return '🌦️';
+      if(temp>32) return '☀️';
+      return '⛅';
+    }
+    async function loadCityWeather(city){
+      try{
+        const r = await fetch(weatherURL(city.lat, city.lon), { cache:'no-store' });
+        const j = await r.json();
+        const curT = j?.current?.temperature_2m;
+        const curP = j?.current?.precipitation ?? 0;
+        const dmax = j?.daily?.temperature_2m_max?.[0];
+        const dmin = j?.daily?.temperature_2m_min?.[0];
+        return { name:city.name, t:curT, p:curP, tmax:dmax, tmin:dmin };
+      }catch(e){ return { name:city.name, t:null, p:null, tmax:null, tmin:null }; }
+    }
+    async function renderWeather(){
+      weatherGrid.innerHTML = '';
+      const list = await Promise.all(CITIES.map(loadCityWeather));
+      for(const w of list){
+        const card = document.createElement('div');
+        card.className = 'card';
+        const icon = iconFromConditions(w.t ?? 0, w.p ?? 0);
+        card.innerHTML = `
+          <div class="label">${w.name}</div>
+          <div class="value">${w.t!=null? `${w.t.toFixed(0)}°C` : 'N/D'} ${icon}</div>
+          <div class="delta">máx ${w.tmax!=null?w.tmax.toFixed(0):'–'}° • mín ${w.tmin!=null?w.tmin.toFixed(0):'–'}°</div>
+        `;
+        weatherGrid.appendChild(card);
+      }
+      markUpdated();
+    }
+
+    // ====== Ciclos de atualização ======
+    renderMarket(); renderWeather();
+    setInterval(renderMarket, 5*60*1000);   // mercado: 5 min
+    setInterval(renderWeather, 30*60*1000); // clima: 30 min
+
+    // ====== Fullscreen helper (tecla F) ======
+    document.addEventListener('keydown', (e)=>{
+      if(e.key.toLowerCase()==='f'){
+        if(!document.fullscreenElement){ document.documentElement.requestFullscreen(); }
+        else { document.exitFullscreen(); }
+      }
+    });
+  </script>
+</body>
+</html>

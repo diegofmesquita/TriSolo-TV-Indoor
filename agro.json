@@ -1,0 +1,5 @@
+{
+  "soja_saca":   { "preco": 160.50, "delta": -0.80 },
+  "arroba_boi":  { "preco": 240.20, "delta": 0.50 },
+  "milho_saca":  { "preco": 72.30,  "delta": 0.10 }
+}
